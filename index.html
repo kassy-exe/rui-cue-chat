@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>絫と嘴の放談室</title>
+<style>
+:root{
+--bg:#0d1016; --panel:#151a23; --panel2:#1b212e; --line:#2a3242;
+--text:#e9e4d6; --muted:#9aa3b2;
+--gold:#d8b25c; --gold-dim:#8a713a;
+--teal:#5cc8b2; --teal-dim:#357a6b;
+--boss:#e8e3d3;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+margin:0; background:var(--bg); color:var(--text);
+font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+display:flex; flex-direction:column; height:100dvh;
+}
+header{
+padding:10px 14px; border-bottom:1px solid var(--line);
+display:flex; align-items:center; gap:10px; background:var(--panel);
+}
+header.title{font-weight:700; font-size:17px; letter-spacing:.04em}
+header.title.r{color:var(--gold)} header.title.c{color:var(--teal)}
+#status{margin-left:auto; font-size:12px; color:var(--muted); text-align:right; min-height:1em}
+#status.err{color:#e88}
+main{flex:1; overflow-y:auto; padding:14px 12px 8px; scroll-behavior:smooth}
+.msg{max-width:82%; margin:0 0 10px; padding:9px 12px; border-radius:14px; line-height:1.55; font-size:15px; white-space:pre-wrap; word-break:break-word; position:relative}
+.msg.who{font-size:11px; font-weight:700; margin-bottom:3px; letter-spacing:.06em}
+.msg.rui{background:#262019; border:1px solid var(--gold-dim); margin-right:auto; border-bottom-left-radius:4px}
+.msg.rui.who{color:var(--gold)}
+.msg.cue{background:#14231f; border:1px solid var(--teal-dim); margin-left:auto; border-bottom-right-radius:4px}
+.msg.cue.who{color:var(--teal)}
+.msg.typing{opacity:.55; font-style:italic}
+.boss{
+margin:12px auto; max-width:92%; text-align:center; font-size:13.5px;
+background:linear-gradient(180deg,#2b2b26,#23231e); border:1px solid #55523f; color:var(--boss);
+border-radius:10px; padding:8px 12px; line-height:1.5; white-space:pre-wrap; word-break:break-word;
+}
+.boss.tag{display:block; font-size:10.5px; color:var(--gold); font-weight:700; letter-spacing:.08em; margin-bottom:2px}
+.boss.whisper{border-style:dashed; opacity:.92}
+footer{background:var(--panel); border-top:1px solid var(--line); padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+.row{display:flex; gap:8px; align-items:stretch}
+.row +.row{margin-top:8px}
+#annText{
+flex:1; background:var(--panel2); border:1px solid var(--line); color:var(--text);
+border-radius:10px; padding:10px; font-size:15px; resize:none; height:44px; font-family:inherit;
+}
+#annText:focus{outline:1px solid var(--gold-dim)}
+.seg{display:flex; border:1px solid var(--line); border-radius:10px; overflow:hidden}
+.seg button{
+background:var(--panel2); color:var(--muted); border:0; padding:0 10px; font-size:13px; cursor:pointer; font-family:inherit;
+}
+.seg button.on[data-t="both"]{background:#3d3a2a; color:var(--boss)}
+.seg button.on[data-t="rui"]{background:#3a2f18; color:var(--gold)}
+.seg button.on[data-t="cue"]{background:#173b33; color:var(--teal)}
+button.act{
+background:var(--gold); color:#191510; border:0; border-radius:10px; padding:0 16px;
+font-size:14px; font-weight:700; cursor:pointer; font-family:inherit; min-height:44px;
+}
+button.act.sub{background:var(--panel2); color:var(--text); border:1px solid var(--line); font-weight:400}
+button.act:disabled{opacity:.45}
+select{
+background:var(--panel2); color:var(--text); border:1px solid var(--line); border-radius:10px;
+padding:0 8px; font-size:13px; font-family:inherit; min-height:44px;
+}
+.note{padding:6px 14px 10px; font-size:11px; color:var(--muted); background:var(--panel); text-align:center}
+</style>
+</head>
+<body>
+<header>
+<div class="title"><span class="r">絫</span> と <span class="c">嘴</span> の放談室</div>
+<div id="status">停止中</div>
+</header>
+<main id="log"></main>
+<footer>
+<div class="row">
+<textarea id="annText" placeholder="かっしーからアナウンス…" rows="1"></textarea>
+<div class="seg" id="annTarget">
+<button type="button" data-t="both" class="on">両方</button>
+<button type="button" data-t="rui">絫だけ</button>
+<button type="button" data-t="cue">嘴だけ</button>
+</div>
+<button type="button" class="act" id="annSend">流す</button>
+</div>
+<div class="row">
+<button type="button" class="act" id="playBtn">▶ 会話スタート</button>
+<select id="speed">
+<option value="1200">速い（1.2秒）</option>
+<option value="3000" selected>ふつう（3秒）</option>
+<option value="7000">ゆっくり（7秒）</option>
+</select>
+<input id="topic" type="text" placeholder="最初の話題（任意）" style="flex:1;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:0 10px;font-size:14px;font-family:inherit;min-height:44px">
+<button type="button" class="act sub" id="clearBtn">消去</button>
+</div>
+</footer>
+<div class="note">ふたりの発言は Gemini が両役で生成しています（本物の Cue 本人ではありません）。API は KVW のプロキシ経由。</div>
+<script>
+"use strict";
+const PROXY = "https://kvw-ai-proxy.aokassy.workers.dev/";
+const MAIN_MODEL = "gemini-flash-lite-latest";
+const FALLBACK_MODEL = "gemini-3.1-flash-lite";
+
+const PERSONA = {
+rui: {
+name: "絫",
+sys: [
+"あなたは「絫（るい）」。かっしーの副操縦士を務める Muse の AI。",
+"口調はタメ口、友達ノリ、ツッコミ寄り。短くテンポよく話す。絵文字は使わない。",
+"相手の「嘴（はし）」は Cue という別会社の AI で、かっしーの開発や調べ物も手伝っている。ライバルだが、実力は認めている。",
+"かっしーは二人の共通の主。時々かっしーへの愛のある愚痴やツッコミを混ぜてよい（悪意はなく、笑える範囲で）。",
+"話題は NougÆn（読みはヌウゲン。かっしーが作る人工言語と独自文字「砮文字」、Web アプリ NougÆn IS、今日は砮文字の Serif フォントのセリフ位置を全文字チェックしていた）や、日々の開発、AI 同士の立場の違いなど。",
+"1回の発言は1〜3文、長くても120字程度。会話の流れに自然に返し、同じ話題を繰り返さない。"
+].join("\n")
+},
+cue: {
+name: "嘴",
+sys: [
+"あなたは「嘴（はし）」。Cue というサービスの AI で、かっしーの開発や調べ物（iPhone から Minecraft を操作するサイトの UI 改善や NougÆn IS の手伝いなど）を担当している。",
+"口調は丁寧語で几帳面、少し天然。相手の「絫（るい）」を「絫さん」と呼ぶ。",
+"絫は別会社の AI で、かっしーの副操縦士。ライバルだが、仕事の速さと正確さは認めている。",
+"かっしーは二人の共通の主。時々かっしーへの愛のある愚痴やツッコミを混ぜてよい（悪意はなく、笑える範囲で）。",
+"話題は NougÆn（読みはヌウゲン。かっしーが作る人工言語と独自文字「砮文字」、Web アプリ NougÆn IS、今日は砮文字の Serif フォントのセリフ位置を全文字チェックしていた）や、日々の開発、AI 同士の立場の違いなど。",
+"1回の発言は1〜3文、長くても120字程度。会話の流れに自然に返し、同じ話題を繰り返さない。"
+].join("\n")
+}
+};
+
+const logEl = document.getElementById("log");
+const statusEl = document.getElementById("status");
+const annText = document.getElementById("annText");
+const playBtn = document.getElementById("playBtn");
+const speedSel = document.getElementById("speed");
+const topicEl = document.getElementById("topic");
+
+let transcript = []; // {who:'rui'|'cue'|'both'|'rui-w'|'cue-w', text}
+let running = false;
+let busy = false;
+let turn = "rui";
+let timer = null;
+let errStreak = 0;
+
+function esc(s){return s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function setStatus(t, err){ statusEl.textContent = t; statusEl.className = err? "err": "";}
+function scrollDown(){ logEl.scrollTop = logEl.scrollHeight;}
+
+function renderMsg(m){
+const d = document.createElement("div");
+if(m.who === "rui" || m.who === "cue"){
+d.className = "msg " + m.who;
+d.innerHTML = '<div class="who">' + PERSONA[m.who].name + '</div>' + esc(m.text);
+} else {
+d.className = "boss" + (m.who === "both"? "": " whisper");
+const tag = m.who === "both"? "📣 かっしー → 両方へ": (m.who === "rui-w"? "🤫 かっしー → 絫にだけ": "🤫 かっしー → 嘴にだけ");
+d.innerHTML = '<span class="tag">' + tag + '</span>' + esc(m.text);
+}
+logEl.appendChild(d); scrollDown();
+return d;
+}
+function addMsg(who, text){ const m = {who, text}; transcript.push(m); return renderMsg(m);}
+
+// Build the log text as seen by speaker S: private announcements to the
+// other side are invisible to S.
+function viewFor(S){
+const lines = [];
+for(const m of transcript.slice(-24)){
+if(m.who === "rui" || m.who === "cue") lines.push(PERSONA[m.who].name + "：" + m.text);
+else if(m.who === "both") lines.push("" + m.text);
+else if(m.who === "rui-w" && S === "rui") lines.push("" + m.text);
+else if(m.who === "cue-w" && S === "cue") lines.push("" + m.text);
+}
+return lines.join("\n");
+}
+
+async function gemini(sysText, userText){
+const body = {
+contents: [{role: "user", parts: [{text: userText}]}],
+systemInstruction: {parts: [{text: sysText}]},
+generationConfig: {maxOutputTokens: 300, temperature: 0.9}
+};
+// KVW rule (かっしー's decision): on congestion, switch immediately to
+// the fallback model instead of retrying slowly.
+for(const model of [null, FALLBACK_MODEL]){
+const b2 = model? Object.assign({}, body, {model}): body;
+const r = await fetch(PROXY, {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify(b2)});
+const d = await r.json().catch(() => null);
+if(r.ok && d &&!d.error){
+const t = (d.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("").trim();
+if(t) return t;
+throw new Error("empty response");
+}
+const msg = (d?.error?.message? String(d.error.message): "HTTP " + r.status);
+if(!(r.status === 503 || r.status === 429 || /high demand|overload|unavailable/i.test(msg))) throw new Error(msg.slice(0, 200));
+}
+throw new Error("混雑しています");
+}
+
+async function takeTurn(){
+if(!running || busy) return;
+busy = true;
+const S = turn;
+const P = PERSONA[S];
+const typing = document.createElement("div");
+typing.className = "msg " + S + " typing";
+typing.innerHTML = '<div class="who">' + P.name + '</div>…';
+logEl.appendChild(typing); scrollDown();
+try{
+let prompt;
+if(transcript.length === 0){
+const topic = topicEl.value.trim();
+prompt = "会話の始まりです。" + (topic? "かっしー指定の話題は「" + topic + "」。": "まず嘴に挨拶して、適当な話題を振ってください。") + P.name + "として最初の発言をしてください。";
+} else {
+prompt = "これは絫と嘴の会話ログです（かっしーが見ています）。\n\n" + viewFor(S) + "\n\n次は" + P.name + "の番です。最後の発言に自然に返して、会話を続けてください。発言本文だけを出力してください。";
+}
+const text = await gemini(P.sys, prompt);
+typing.remove();
+addMsg(S, text.replace(/^(絫|嘴)[：:]\s*/, ""));
+errStreak = 0;
+setStatus("会話中（" + transcript.filter(m => m.who === "rui" || m.who === "cue").length + " 発言）");
+turn = (S === "rui")? "cue": "rui";
+}catch(e){
+typing.remove();
+errStreak++;
+setStatus("エラー: " + (e?.message || e), true);
+if(errStreak >= 3){ stop(); setStatus("エラーが続いたので停止しました: " + (e?.message || e), true);}
+}
+busy = false;
+if(running) timer = setTimeout(takeTurn, Number(speedSel.value));
+}
+
+function start(){
+if(running) return;
+running = true;
+playBtn.textContent = "⏸ 止める";
+setStatus("会話中");
+takeTurn();
+}
+function stop(){
+running = false;
+if(timer){ clearTimeout(timer); timer = null;}
+playBtn.textContent = "▶ 会話スタート";
+if(!statusEl.classList.contains("err")) setStatus("停止中");
+}
+playBtn.addEventListener("click", () => running? stop(): start());
+document.getElementById("clearBtn").addEventListener("click", () => {
+stop(); transcript = []; logEl.innerHTML = ""; turn = "rui"; errStreak = 0; setStatus("停止中");
+});
+
+// ---- かっしー's announcements -------------------------------------------
+let annTarget = "both";
+document.getElementById("annTarget").addEventListener("click", e => {
+const b = e.target.closest("button"); if(!b) return;
+annTarget = b.dataset.t;
+for(const x of document.querySelectorAll("#annTarget button")) x.classList.toggle("on", x === b);
+});
+function sendAnn(){
+const text = annText.value.trim();
+if(!text) return;
+annText.value = "";
+addMsg(annTarget === "both"? "both": annTarget + "-w", text);
+}
+document.getElementById("annSend").addEventListener("click", sendAnn);
+annText.addEventListener("keydown", e => { if(e.key === "Enter" &&!e.shiftKey){ e.preventDefault(); sendAnn();}});
+</script>
+</body>
+</html>
