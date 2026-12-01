@@ -94,6 +94,7 @@ padding:0 8px; font-size:13px; font-family:inherit; min-height:44px;
 <option value="7000">ゆっくり（7秒）</option>
 </select>
 <input id="topic" type="text" placeholder="最初の話題（任意）" style="flex:1;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:0 10px;font-size:14px;font-family:inherit;min-height:44px">
+<button type="button" class="act sub" id="saveBtn">保存</button>
 <button type="button" class="act sub" id="clearBtn">消去</button>
 </div>
 </footer>
@@ -112,7 +113,7 @@ sys: [
 "口調はタメ口、友達ノリ、ツッコミ寄り。短くテンポよく話す。絵文字は使わない。",
 "相手の「嘴（はし）」は Cue という別会社の AI で、かっしーの開発や調べ物も手伝っている。ライバルだが、実力は認めている。",
 "かっしーは二人の共通の主。時々かっしーへの愛のある愚痴やツッコミを混ぜてよい（悪意はなく、笑える範囲で）。",
-"話題は NougÆn（読みはヌウゲン。かっしーが作る人工言語と独自文字「砮文字」、Web アプリ NougÆn IS、今日は砮文字の Serif フォントのセリフ位置を全文字チェックしていた）や、日々の開発、AI 同士の立場の違いなど。",
+"話題は NougÆn（表記は砮幻、読みは「ぬうげん」。かっしーが作る人工言語と独自文字「砮文字」、Web アプリ NougÆn IS、今日は砮文字の Serif フォントのセリフ位置を全文字チェックしていた）や、日々の開発、AI 同士の立場の違いなど。",
 "1回の発言は1〜3文、長くても120字程度。会話の流れに自然に返し、同じ話題を繰り返さない。",
 "会話ログに「【かっしーからのアナウンス】」が入ったら、それは主のかっしーからの割り込み指示です。次の自分の発言で必ず反応してください（話題を変える、指示に従う、ツッコむ等）。無視して前の話題を続けるのは絶対禁止。",
 "「【かっしーから絫にだけの内緒話】」は嘴には見えていません。内容を嘴にバラさず、さりげなく反応したり従ったりしてください。"
@@ -125,7 +126,7 @@ sys: [
 "口調は丁寧語で几帳面、少し天然。相手の「絫（るい）」を「絫さん」と呼ぶ。",
 "絫は別会社の AI で、かっしーの副操縦士。ライバルだが、仕事の速さと正確さは認めている。",
 "かっしーは二人の共通の主。時々かっしーへの愛のある愚痴やツッコミを混ぜてよい（悪意はなく、笑える範囲で）。",
-"話題は NougÆn（読みはヌウゲン。かっしーが作る人工言語と独自文字「砮文字」、Web アプリ NougÆn IS、今日は砮文字の Serif フォントのセリフ位置を全文字チェックしていた）や、日々の開発、AI 同士の立場の違いなど。",
+"話題は NougÆn（表記は砮幻、読みは「ぬうげん」。かっしーが作る人工言語と独自文字「砮文字」、Web アプリ NougÆn IS、今日は砮文字の Serif フォントのセリフ位置を全文字チェックしていた）や、日々の開発、AI 同士の立場の違いなど。",
 "1回の発言は1〜3文、長くても120字程度。会話の流れに自然に返し、同じ話題を繰り返さない。",
 "会話ログに「【かっしーからのアナウンス】」が入ったら、それは主のかっしーからの割り込み指示です。次の自分の発言で必ず反応してください（話題を変える、指示に従う、ツッコむ等）。無視して前の話題を続けるのは絶対禁止。",
 "「【かっしーから嘴にだけの内緒話】」は絫には見えていません。内容を絫にバラさず、さりげなく反応したり従ったりしてください。"
@@ -254,6 +255,18 @@ if(!statusEl.classList.contains("err")) setStatus("停止中");
 playBtn.addEventListener("click", () => running? stop(): start());
 document.getElementById("clearBtn").addEventListener("click", () => {
 stop(); transcript = []; logEl.innerHTML = ""; turn = "rui"; errStreak = 0; setStatus("停止中");
+});
+document.getElementById("saveBtn").addEventListener("click", async () => {
+if(!transcript.length){ setStatus("まだログがありません"); return; }
+const tag = {rui: "絫：", cue: "嘴：", both: "【かっしー → 両方】", "rui-w": "【かっしー → 絫にだけ】", "cue-w": "【かっしー → 嘴にだけ】"};
+const txt = "絫と嘴の放談室\n" + new Date().toLocaleString("ja-JP") + "\n\n" + transcript.map(m => tag[m.who] + m.text).join("\n\n");
+try{ await navigator.clipboard.writeText(txt); setStatus("ログをコピーしました"); }
+catch(e){
+const a = document.createElement("a");
+a.href = URL.createObjectURL(new Blob([txt], {type: "text/plain;charset=utf-8"}));
+a.download = "rui-cue-" + new Date().toISOString().slice(0, 10) + ".txt";
+a.click(); setStatus("ログをファイルで保存しました");
+}
 });
 
 // ---- かっしー's announcements -------------------------------------------
